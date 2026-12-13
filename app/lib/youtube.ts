@@ -1,10 +1,15 @@
 type YouTubeUrlType = "video" | "playlist" | "unknown"
 
+const isYouTubeWatchVideo = (url: URL): boolean =>
+    (url.hostname === "youtube.com" || url.hostname.endsWith(".youtube.com")) &&
+    url.pathname === "/watch" &&
+    Boolean(url.searchParams.get("v")?.trim())
+
 const isYouTubeMix = (value: string): boolean => {
     try {
         const url = new URL(value)
         return (
-            !url.searchParams.has("v") &&
+            !isYouTubeWatchVideo(url) &&
             (url.searchParams.get("list")?.startsWith("RD") ?? false)
         )
     } catch {
@@ -25,21 +30,14 @@ const getYouTubeUrlType = (value: string): YouTubeUrlType => {
         if (
             url.searchParams.has("list") &&
             !(
-                url.searchParams.has("v") &&
+                isYouTubeWatchVideo(url) &&
                 url.searchParams.get("list")?.startsWith("RD")
             )
         ) {
             return "playlist"
         }
 
-        if (
-            (url.hostname === "youtube.com" ||
-                url.hostname.endsWith(".youtube.com")) &&
-            url.pathname === "/watch" &&
-            url.searchParams.has("v")
-        ) {
-            return "video"
-        }
+        if (isYouTubeWatchVideo(url)) return "video"
 
         if (url.hostname === "youtu.be" && url.pathname.slice(1)) {
             return "video"

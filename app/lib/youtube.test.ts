@@ -85,6 +85,17 @@ describe("getCanonicalYouTubeUrl", () => {
         expect(getCanonicalYouTubeUrl(url)).toBe(url)
     })
 
+    it("rejects radio links without a video ID on a YouTube watch page", () => {
+        for (const url of [
+            "https://music.youtube.com/watch?v=&list=RDabc123",
+            "https://music.youtube.com/watch?v=%20&list=RDabc123",
+            "https://www.youtube.com/playlist?v=abc123&list=RDabc123",
+        ]) {
+            expect(isYouTubeMix(url)).toBe(true)
+            expect(getYouTubeUrlType(url)).toBe("playlist")
+        }
+    })
+
     it("canonicalizes a radio song link as a video", () => {
         const url = "https://music.youtube.com/watch?v=abc123&list=RDabc123"
         expect(getYouTubeUrlType(url)).toBe("video")
