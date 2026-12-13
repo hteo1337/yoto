@@ -1,9 +1,17 @@
 type YouTubeUrlType = "video" | "playlist" | "unknown"
 
+const isYouTubeWatchVideo = (url: URL): boolean =>
+    (url.hostname === "youtube.com" || url.hostname.endsWith(".youtube.com")) &&
+    url.pathname === "/watch" &&
+    Boolean(url.searchParams.get("v")?.trim())
+
 const isYouTubeMix = (value: string): boolean => {
     try {
         const url = new URL(value)
-        return url.searchParams.get("list")?.startsWith("RD") ?? false
+        return (
+            !isYouTubeWatchVideo(url) &&
+            (url.searchParams.get("list")?.startsWith("RD") ?? false)
+        )
     } catch {
         return false
     }
@@ -18,16 +26,18 @@ const getYouTubeUrlType = (value: string): YouTubeUrlType => {
             url.hostname === "youtu.be"
 
         if (!isYouTubeHost) return "unknown"
-        if (url.searchParams.has("list")) return "playlist"
-
+        if (url.pathname.startsWith("/browse/MPREb_")) return "playlist"
         if (
-            (url.hostname === "youtube.com" ||
-                url.hostname.endsWith(".youtube.com")) &&
-            url.pathname === "/watch" &&
-            url.searchParams.has("v")
+            url.searchParams.has("list") &&
+            !(
+                isYouTubeWatchVideo(url) &&
+                url.searchParams.get("list")?.startsWith("RD")
+            )
         ) {
-            return "video"
+            return "playlist"
         }
+
+        if (isYouTubeWatchVideo(url)) return "video"
 
         if (url.hostname === "youtu.be" && url.pathname.slice(1)) {
             return "video"
@@ -49,6 +59,7 @@ const getCanonicalYouTubeUrl = (value: string): string => {
             if (playlistId) {
                 return `https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`
             }
+            if (url.pathname.startsWith("/browse/MPREb_")) return value
         }
 
         if (type === "video") {
